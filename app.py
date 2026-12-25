@@ -1,5 +1,4 @@
 import json
-import random
 import re
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -334,75 +333,40 @@ export default function({ data, setTriggerValue }) {
 }""")
 
 
-def guardar_juego():
-    st.session_state.guardado = json.dumps({"compras": st.session_state.compras,
-                                            "juego": st.session_state.get("mejor", 0)})
 
 
 
-
-# ---------------------------------------------------------------- InvGame
-PIEZAS = [("Microsoft", "#B0367F"), ("Apple", "#8E5FC0"), ("Nvidia", "#A8821F"),
-          ("Amazon", "#C4642A"), ("Alphabet", "#9E4A3C"), ("Tesla", "#E24C9B"),
-          ("Bitcoin", "#D9B65A"), ("Ethereum", "#6C5CE7"), ("Inditex", "#4F7A52"),
-          ("Santander", "#8C2F4A")]
-# Cada forma ocupa 4 huecos de una rejilla de 6 columnas
-FORMAS = {
-    "Barra horizontal": [0, 1, 2, 3],
-    "Barra vertical": [0, 6, 12, 18],
-    "Cuadrado": [0, 1, 6, 7],
-    "Escalón": [0, 1, 7, 8],
-    "Larga": [0, 1, 6, 12],
-}
-
-
-def pintar_tablero(tablero, piezas):
-    celdas = ['<div class="tablero">']
-    for c in tablero:
-        if c is None:
-            celdas.append('<div class="celda vacia"></div>')
-        else:
-            logo, color = piezas[c]
-            celdas.append(f'<div class="celda" style="border-color:{color};color:{color}">{logo[:2].upper()}</div>')
-    celdas.append("</div>")
-    st.markdown("".join(celdas), unsafe_allow_html=True)
-
-
-def lineas_completas(tablero):
-    filas = 0
-    for f in range(5):
-        trozo = tablero[f * 6:f * 6 + 6]
-        if None not in trozo and len(set(trozo)) == 1:
-            filas += 1
-            for i in range(6):
-                tablero[f * 6 + i] = None
-    return filas
-
-
-def hay_sitio(tablero, forma, columna):
-    return all(tablero[h] is None and (h % 6) + (columna % 6) <= 5
-               for h in [h + columna for h in forma] if h < 30)
-
-
-def generar_piezas():
-    return [random.randrange(len(PIEZAS)) for _ in range(3)]
 
 
 st.set_page_config(page_title="PZYNVERSOR", page_icon="📈", layout="wide")
 st.markdown("""<style>
-.marca{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid #2A2A33;padding-bottom:10px;
- margin-bottom:18px}
-.logo{font-family:Georgia,serif;font-size:1.5rem;font-weight:700;color:#E8E4DA;letter-spacing:.06em}
-.logo .mono{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
- margin-right:10px;border:1px solid #D9B65A;border-radius:6px;color:#D9B65A;font-size:.95rem}
-.lema{font-size:.72rem;letter-spacing:.24em;color:#8A8794;text-transform:uppercase}
-.panel{background:linear-gradient(135deg,#141419,#1E1E26);border:1px solid #2E2E38;
- border-left:3px solid #E24C9B;border-radius:8px;padding:16px 20px;margin-bottom:14px}
+.stApp{background:#0B0B0F}
+section[data-testid="stSidebar"]{background:#120E16;border-right:1px solid #35203B}
+section[data-testid="stSidebar"] *{color:#F0E6EE}
+h1,h2,h3,h4{color:#F3EFF5}
+p,li,label,span{color:#E6E1E9}
+.marca{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid #E24C9B;padding-bottom:12px;
+ margin-bottom:20px}
+.logo{font-family:Georgia,serif;font-size:1.45rem;font-weight:700;color:#F7F3F8;letter-spacing:.14em}
+.lema{font-size:.7rem;letter-spacing:.22em;color:#D9B65A;text-transform:uppercase}
+.panel{background:linear-gradient(135deg,#2A0E22,#3C1230 55%,#120D16);border:1px solid #6B2B57;
+ border-left:4px solid #E24C9B;border-radius:10px;padding:18px 22px;margin-bottom:16px}
 .cifra{font-family:Georgia,serif;font-size:2rem;color:#F3EFE6}
-.detalle{color:#C9A54E;font-size:.85rem}
-.nombre{font-family:Georgia,serif;font-size:1.05rem;font-weight:700;color:#EFEBE2}
-.suave{font-size:.8rem;color:#8F8C99}
+.detalle{color:#E7B84F;font-size:.9rem}
+.nombre{font-family:Georgia,serif;font-size:1.05rem;font-weight:700;color:#F5EFF7}
+.suave{font-size:.8rem;color:#B9A9C4}
 .chapa{border:1px solid;border-radius:3px;padding:1px 8px;margin-right:8px;font-size:.74rem;font-weight:700}
+
+div[data-testid="stVerticalBlockBorderWrapper"]{background:#16121C;border:1px solid #3A2440 !important;
+ border-radius:10px}
+.stButton>button{background:#E24C9B;color:#120D16;border:none;font-weight:700;border-radius:6px}
+.stButton>button:hover{background:#F06BAF;color:#120D16}
+.stDownloadButton>button{background:#D9B65A;color:#120D16;border:none;font-weight:700}
+.stTabs [data-baseweb="tab"]{color:#D9C6E0}
+.stTabs [aria-selected="true"]{color:#E24C9B}
+.stLinkButton>a{background:#3C1230;color:#F0D9EA;border:1px solid #6B2B57}
+div[data-testid="stMetricValue"]{color:#F7F3F8}
+div[data-testid="stMetricLabel"]{color:#C9A54E}
 </style>
 
 .tablero{display:grid;grid-template-columns:repeat(6,44px);grid-gap:6px;justify-content:center;
@@ -411,12 +375,12 @@ st.markdown("""<style>
  font-family:Georgia,serif;font-size:.72rem;font-weight:700;border:1px solid #2E2E38;border-radius:6px;
  background:#17171C}
 .celda.vacia{background:#101015;border-style:dashed;opacity:.5}
-<div class="marca"><span class="logo"><span class="mono">P</span>PZYNVERSOR</span>
-<span class="lema">Análisis · Cartera · Seguimiento</span></div>""", unsafe_allow_html=True)
+<div class="marca"><span class="logo">PZYNVERSOR</span>
+<span class="lema">Análisis de mercado · Cartera · Seguimiento</span></div>""", unsafe_allow_html=True)
 
 with st.sidebar:
-    seccion = st.radio("Menú", ["◧  Cartera", "▤  Buscador", "◆  Mercado", "₿  Criptomonedas",
-                                "▨  InvGame", "?  Ayuda"])
+    seccion = st.radio("Menú", ["◧  Mi cartera", "▤  Buscar empresa", "◆  Mercado",
+                                "₿  Criptomonedas", "?  Ayuda"])
 
 if "compras" not in st.session_state:
     respuesta = almacen(data={"guardar": None}, key="almacen", on_cargado_change=lambda: None)
@@ -428,11 +392,9 @@ if "compras" not in st.session_state:
         if isinstance(cargado, list):
             cargado = {"compras": cargado}
         st.session_state.compras = cargado.get("compras", [])
-        st.session_state.mejor = int(cargado.get("juego", 0))
         st.rerun()
 else:
-    almacen(data={"guardar": json.dumps({"compras": st.session_state.compras,
-                                         "juego": st.session_state.get("mejor", 0)})}, key="almacen",
+    almacen(data={"guardar": json.dumps({"compras": st.session_state.compras})}, key="almacen",
             on_cargado_change=lambda: None)
 
 datos = analizar()
@@ -667,54 +629,6 @@ elif seccion.startswith("₿"):
     for nombre, d in todos:
         if d["tipo"] == "cripto":
             fila(nombre, d, "c", compras)
-
-elif seccion.startswith("▨"):
-    st.markdown("### InvGame")
-    st.caption("Elige forma, logo y columna, y coloca la pieza. Completa una fila entera con "
-               "el mismo logo y la fila se vacía y suma 60 puntos de golpe.")
-    if "tablero" not in st.session_state:
-        st.session_state.tablero = [None] * 30
-        st.session_state.piezas = generar_piezas()
-    tablero, piezas = st.session_state.tablero, st.session_state.piezas
-
-    col1, col2, col3 = st.columns(3)
-    forma_elegida = col1.selectbox("Forma de la pieza", list(FORMAS))
-    logo_elegido = col2.selectbox("Logo", [p[0] for p in PIEZAS])
-    columna = col3.selectbox("Columna (1 = izquierda)", list(range(1, 7)))
-    accion = st.columns(3)
-    colocar = accion[0].button("Colocar pieza", type="primary")
-    nueva = accion[1].button("Piezas nuevas")
-    vaciar = accion[2].button("Vaciar tablero")
-
-    forma = [h + columna - 1 for h in FORMAS[forma_elegida]]
-    if colocar:
-        if hay_sitio(tablero, FORMAS[forma_elegida], columna - 1):
-            indice = [p[0] for p in PIEZAS].index(logo_elegido)
-            for h in forma:
-                if h < 30:
-                    tablero[h] = indice
-            st.session_state.filas = lineas_completas(tablero)
-        else:
-            st.warning("Ahí no cabe la pieza. Prueba otra columna.")
-    if nueva:
-        st.session_state.piezas = generar_piezas()
-    if vaciar:
-        st.session_state.tablero = [None] * 30
-        st.session_state.filas = 0
-
-    pintar_tablero(tablero, PIEZAS)
-    ocupadas = sum(1 for c in tablero if c is not None)
-    puntos = ocupadas * 10 + int(st.session_state.get("filas", 0)) * 60
-    mejor = max(int(st.session_state.get("mejor", 0)), puntos)
-    a, b, c = st.columns(3)
-    a.metric("Puntos", puntos)
-    b.metric("Récord", mejor)
-    c.metric("Filas completas", int(st.session_state.get("filas", 0)))
-    if puntos > int(st.session_state.get("mejor", 0)):
-        st.session_state.mejor = mejor
-        guardar_juego()
-    st.caption("Sugerencia: las piezas que llevan tu empresa favorita valen lo mismo que las demás. "
-               "Lo importante es dejar huecos para la siguiente forma.")
 
 else:
     for categoria, (_, texto) in CATEGORIAS.items():
