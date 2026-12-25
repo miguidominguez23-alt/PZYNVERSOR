@@ -1,6 +1,0 @@
-streamlit>=1.52
-yfinance
-pandas
-altair
-feedparser
-vaderSentiment
